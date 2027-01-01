@@ -61,6 +61,14 @@ main {
   display: none;
 }
 
+.delta.up {
+  color: #c0392b;
+}
+
+.delta.down {
+  color: #1e7e34;
+}
+
 .unit {
   font-size: 1.1rem;
   color: #6b6b75;

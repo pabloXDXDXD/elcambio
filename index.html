@@ -39,6 +39,7 @@
     }
 
     function renderDelta(data) {
+      deltaEl.classList.remove("up", "down");
       if (!data.anterior) {
         deltaEl.textContent = "";
         deltaEl.removeAttribute("title");
@@ -48,8 +49,10 @@
       deltaEl.title = "Respecto al " + formatFecha(data.anterior.fecha);
       if (diff > 0) {
         deltaEl.textContent = "▲ " + diff;
+        deltaEl.classList.add("up");
       } else if (diff < 0) {
         deltaEl.textContent = "▼ " + Math.abs(diff);
+        deltaEl.classList.add("down");
       } else {
         deltaEl.textContent = "▶ 0";
       }
