@@ -50,6 +50,7 @@ main {
 
 .delta {
   margin-left: 3px;
+  padding-top: clamp(0.85rem, 4.1vw, 1.75rem);
   font-size: clamp(0.8rem, 2.6vw, 1rem);
   font-weight: 700;
   line-height: 1;
