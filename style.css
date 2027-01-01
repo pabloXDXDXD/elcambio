@@ -44,8 +44,10 @@ main {
 }
 
 .unit {
-  font-size: 1.1rem;
-  color: #6b6b75;
+  font-size: clamp(2rem, 9vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #111;
 }
 
 .delta {
