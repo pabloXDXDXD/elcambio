@@ -1,0 +1,9 @@
+{
+  "moneda": "USD",
+  "valor": 970.0,
+  "calculo": "mediana",
+  "fecha": "2027-01-01",
+  "hora": "10:20:57",
+  "zona_horaria": "America/Havana",
+  "fuente": "elTOQUE"
+}

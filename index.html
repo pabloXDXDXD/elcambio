@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasa del dólar informal en Cuba</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p class="label">Dólar estadounidense · mercado informal</p>
+    <p class="rate">
+      <span class="pair">1 USD =</span>
+      <span class="amount" id="rate">—</span>
+      <span class="unit">CUP</span>
+    </p>
+    <p class="meta" id="meta">Cargando…</p>
+    <p class="source">Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a></p>
+  </main>
+
+  <script>
+    const rateEl = document.getElementById("rate");
+    const metaEl = document.getElementById("meta");
+
+    async function load() {
+      try {
+        const res = await fetch("datos.json?ts=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        rateEl.textContent = data.valor.toFixed(2);
+        metaEl.textContent = "Tasa del " + data.fecha + " a las " + data.hora + " (hora de La Habana)";
+      } catch (err) {
+        metaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
+      }
+    }
+
+    load();
+    setInterval(load, 300000);
+  </script>
+</body>
+</html>
