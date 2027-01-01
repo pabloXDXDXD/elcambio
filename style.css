@@ -17,11 +17,9 @@ main {
   padding: 24px;
 }
 
-.label {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
   color: #6b6b75;
 }
 
@@ -32,11 +30,6 @@ main {
   justify-content: center;
   gap: 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.pair {
-  font-size: 1.1rem;
-  color: #6b6b75;
 }
 
 .amount {
