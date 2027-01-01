@@ -44,6 +44,7 @@ main {
 }
 
 .unit {
+  align-self: center;
   font-size: clamp(2rem, 9vw, 3.8rem);
   font-weight: 700;
   line-height: 1;
@@ -51,8 +52,9 @@ main {
 }
 
 .delta {
-  margin: 18px 0 0;
-  font-size: 0.95rem;
+  align-self: center;
+  font-size: 1.1rem;
+  font-weight: 600;
   color: #444;
 }
 
@@ -68,4 +70,17 @@ main {
 
 .footer a {
   color: inherit;
+}
+
+.chart {
+  margin: 20px 0 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 64px;
+  margin: 0 auto;
+  color: #111;
 }

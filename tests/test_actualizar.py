@@ -133,9 +133,28 @@ def test_previous_day_skips_missing_days():
     assert actualizar.previous_day(payload, "2027-01-01") == {"fecha": "2026-12-29", "valor": 975.0}
 
 
+def test_historico_serie_slims_and_sorts_days():
+    payload = {"monedas": [
+        {"moneda": "EUR", "dias": [{"fecha": "2027-01-01", "valor": 1005.0}]},
+        {"moneda": "USD", "dias": [
+            {"fecha": "2027-01-01", "valor": 970.0, "calculo": "mediana", "mediana": 970.0},
+            {"fecha": "2026-12-30", "valor": 975.0, "calculo": "mediana", "mediana": 975.0},
+        ]},
+    ]}
+
+    assert actualizar.historico_serie(payload) == {
+        "moneda": "USD",
+        "dias": [
+            {"fecha": "2026-12-30", "valor": 975.0},
+            {"fecha": "2027-01-01", "valor": 970.0},
+        ],
+    }
+
+
 def test_main_adds_previous_day(monkeypatch, tmp_path):
     monkeypatch.setenv("ELTOQUE_TOKEN", "dummy")
     monkeypatch.setattr(actualizar, "OUTPUT", tmp_path / "datos.json")
+    monkeypatch.setattr(actualizar, "HISTORICO_OUTPUT", tmp_path / "historico.json")
     monkeypatch.setattr(actualizar, "fetch_payload", lambda token: SAMPLE)
     monkeypatch.setattr(actualizar, "fetch_historico", lambda token: HISTORICO)
 
@@ -144,9 +163,29 @@ def test_main_adds_previous_day(monkeypatch, tmp_path):
     assert saved["anterior"] == {"fecha": "2026-12-31", "valor": 970.0}
 
 
+def test_main_writes_historico_serie(monkeypatch, tmp_path):
+    monkeypatch.setenv("ELTOQUE_TOKEN", "dummy")
+    monkeypatch.setattr(actualizar, "OUTPUT", tmp_path / "datos.json")
+    monkeypatch.setattr(actualizar, "HISTORICO_OUTPUT", tmp_path / "historico.json")
+    monkeypatch.setattr(actualizar, "fetch_payload", lambda token: SAMPLE)
+    monkeypatch.setattr(actualizar, "fetch_historico", lambda token: HISTORICO)
+
+    assert actualizar.main() == 0
+    saved = json.loads((tmp_path / "historico.json").read_text(encoding="utf-8"))
+    assert saved == {
+        "moneda": "USD",
+        "dias": [
+            {"fecha": "2026-12-30", "valor": 975.0},
+            {"fecha": "2026-12-31", "valor": 970.0},
+            {"fecha": "2027-01-01", "valor": 970.0},
+        ],
+    }
+
+
 def test_main_writes_without_previous_day_when_historico_fails(monkeypatch, tmp_path):
     monkeypatch.setenv("ELTOQUE_TOKEN", "dummy")
     monkeypatch.setattr(actualizar, "OUTPUT", tmp_path / "datos.json")
+    monkeypatch.setattr(actualizar, "HISTORICO_OUTPUT", tmp_path / "historico.json")
     monkeypatch.setattr(actualizar, "fetch_payload", lambda token: SAMPLE)
 
     def boom(token):
@@ -158,3 +197,4 @@ def test_main_writes_without_previous_day_when_historico_fails(monkeypatch, tmp_
     saved = json.loads((tmp_path / "datos.json").read_text(encoding="utf-8"))
     assert saved["valor"] == 970.0
     assert "anterior" not in saved
+    assert not (tmp_path / "historico.json").exists()

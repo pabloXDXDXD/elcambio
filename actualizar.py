@@ -10,6 +10,7 @@ import requests
 API_URL = "https://tasas.eltoque.com/v2/tasas"
 HISTORICO_URL = "https://tasas.eltoque.com/v2/historico"
 OUTPUT = Path(__file__).resolve().parent / "datos.json"
+HISTORICO_OUTPUT = Path(__file__).resolve().parent / "historico.json"
 ATTEMPTS = 4
 TIMEOUT = 15
 
@@ -69,6 +70,21 @@ def previous_day(payload, fecha):
     return None
 
 
+def historico_serie(payload):
+    """Return the slim USD daily series {moneda, dias:[{fecha, valor}]}, ascending."""
+    for moneda in payload.get("monedas", []):
+        if moneda.get("moneda") != "USD":
+            continue
+        dias = [
+            {"fecha": day["fecha"], "valor": day["valor"]}
+            for day in moneda.get("dias", [])
+            if day.get("fecha") and "valor" in day
+        ]
+        dias.sort(key=lambda day: day["fecha"])
+        return {"moneda": "USD", "dias": dias}
+    return None
+
+
 def write_if_changed(data, path=None):
     """Write datos.json only when its content changed. Return True when written."""
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
@@ -85,13 +101,19 @@ def main():
         print("ELTOQUE_TOKEN is not set", file=sys.stderr)
         return 1
     data = usd_rate(fetch_payload(token))
+    historico = None
     try:
-        anterior = previous_day(fetch_historico(token), data["fecha"])
+        historico = fetch_historico(token)
     except Exception as error:
-        anterior = None
         print(f"historico unavailable: {error}", file=sys.stderr)
-    if anterior is not None:
-        data["anterior"] = anterior
+    if historico is not None:
+        anterior = previous_day(historico, data["fecha"])
+        if anterior is not None:
+            data["anterior"] = anterior
+        serie = historico_serie(historico)
+        if serie is not None:
+            changed_serie = write_if_changed(serie, HISTORICO_OUTPUT)
+            print("historico.json " + ("updated" if changed_serie else "unchanged"))
     changed = write_if_changed(data)
     print("datos.json " + ("updated" if changed else "unchanged"))
     print(json.dumps(data, ensure_ascii=False))

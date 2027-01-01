@@ -13,10 +13,13 @@
       <span class="pair">1 USD =</span>
       <span class="amount" id="rate">—</span>
       <span class="unit">CUP</span>
+      <span class="delta" id="delta"></span>
     </p>
-    <p class="delta" id="delta"></p>
     <p class="footer">
       <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
+    </p>
+    <p class="chart">
+      <svg id="chart" viewBox="0 0 320 64" role="img" aria-label="Tasa del dólar en los últimos 90 días"></svg>
     </p>
   </main>
 
@@ -24,6 +27,7 @@
     const rateEl = document.getElementById("rate");
     const deltaEl = document.getElementById("delta");
     const fechaEl = document.getElementById("fecha");
+    const chartEl = document.getElementById("chart");
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
     function formatFecha(iso) {
@@ -34,19 +38,36 @@
     function renderDelta(data) {
       if (!data.anterior) {
         deltaEl.textContent = "";
+        deltaEl.removeAttribute("title");
         return;
       }
-      const hoy = Math.round(data.valor);
-      const antes = Math.round(data.anterior.valor);
-      const diff = hoy - antes;
-      const cuando = formatFecha(data.anterior.fecha);
-      if (diff === 0) {
-        deltaEl.textContent = "Igual que el " + cuando;
-      } else if (diff > 0) {
-        deltaEl.textContent = "▲ Subió " + diff + " CUP respecto al " + cuando;
+      const diff = Math.round(data.valor) - Math.round(data.anterior.valor);
+      deltaEl.title = "Respecto al " + formatFecha(data.anterior.fecha);
+      if (diff > 0) {
+        deltaEl.textContent = "↑ " + diff;
+      } else if (diff < 0) {
+        deltaEl.textContent = "↓ " + Math.abs(diff);
       } else {
-        deltaEl.textContent = "▼ Bajó " + Math.abs(diff) + " CUP respecto al " + cuando;
+        deltaEl.textContent = "±0";
       }
+    }
+
+    function drawChart(dias) {
+      if (!dias || dias.length < 2) return;
+      const W = 320, H = 64, pad = 6;
+      const valores = dias.map(function (d) { return d.valor; });
+      const min = Math.min.apply(null, valores);
+      const max = Math.max.apply(null, valores);
+      const x = function (i) { return pad + (i * (W - 2 * pad)) / (dias.length - 1); };
+      const y = function (v) {
+        if (max === min) return H / 2;
+        return H - pad - ((v - min) * (H - 2 * pad)) / (max - min);
+      };
+      const puntos = valores.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); }).join(" ");
+      const last = dias.length - 1;
+      chartEl.innerHTML =
+        '<polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="' + puntos + '"/>' +
+        '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(valores[last]).toFixed(1) + '" r="2.5" fill="currentColor"/>';
     }
 
     async function load() {
@@ -62,7 +83,17 @@
       }
     }
 
+    async function loadSerie() {
+      try {
+        const res = await fetch("historico.json?ts=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        drawChart(data.dias);
+      } catch (err) {}
+    }
+
     load();
+    loadSerie();
     setInterval(load, 300000);
   </script>
 </body>

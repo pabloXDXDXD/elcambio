@@ -4,9 +4,9 @@ A one-screen static page that shows the informal USD exchange rate in Cuba (TRMI
 
 ## How it works
 
-- A GitHub Actions workflow (`.github/workflows/actualizar.yml`) runs every 15 minutes. It executes `actualizar.py`, which calls `https://tasas.eltoque.com/v2/tasas` with the `ELTOQUE_TOKEN` repository secret, extracts the USD row, looks up the previous trading day in `https://tasas.eltoque.com/v2/historico?moneda=USD` and writes `datos.json` only when the content changed.
-- GitHub Pages serves `index.html`, `style.css` and `datos.json`.
-- `index.html` reads `datos.json` and shows the rate, its change compared with the previous day, the rate date and the source credit.
+- A GitHub Actions workflow (`.github/workflows/actualizar.yml`) runs every 15 minutes. It executes `actualizar.py`, which calls `https://tasas.eltoque.com/v2/tasas` with the `ELTOQUE_TOKEN` repository secret, extracts the USD row, looks up the previous trading day in `https://tasas.eltoque.com/v2/historico?moneda=USD`, and writes `datos.json` and `historico.json` only when their content changed.
+- GitHub Pages serves `index.html`, `style.css`, `datos.json` and `historico.json`.
+- `index.html` reads both files: it shows the rate, an arrow with the change versus the previous day, the rate date, the source credit and a small line chart of the last 90 days.
 
 ## Setup
 
