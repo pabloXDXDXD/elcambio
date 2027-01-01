@@ -14,13 +14,20 @@
       <span class="amount" id="rate">—</span>
       <span class="unit">CUP</span>
     </p>
-    <p class="meta" id="meta">Cargando…</p>
-    <p class="source">Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a></p>
+    <p class="footer">
+      <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
+    </p>
   </main>
 
   <script>
     const rateEl = document.getElementById("rate");
-    const metaEl = document.getElementById("meta");
+    const fechaEl = document.getElementById("fecha");
+    const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+    function formatFecha(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return d + " de " + MESES[m - 1] + " de " + y;
+    }
 
     async function load() {
       try {
@@ -28,9 +35,9 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         rateEl.textContent = data.valor.toFixed(2);
-        metaEl.textContent = "Tasa del " + data.fecha + " a las " + data.hora + " (hora de La Habana)";
+        fechaEl.textContent = "Tasa del " + formatFecha(data.fecha);
       } catch (err) {
-        metaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
+        fechaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
       }
     }
 
