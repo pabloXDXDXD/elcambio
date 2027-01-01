@@ -34,7 +34,7 @@
         const res = await fetch("datos.json?ts=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        rateEl.textContent = data.valor.toFixed(2);
+        rateEl.textContent = Math.round(data.valor);
         fechaEl.textContent = "Tasa del " + formatFecha(data.fecha);
       } catch (err) {
         fechaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
