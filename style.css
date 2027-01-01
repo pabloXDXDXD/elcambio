@@ -33,9 +33,13 @@ main {
 }
 
 .pair {
-  align-self: center;
   font-size: 1.1rem;
   color: #6b6b75;
+}
+
+.figure {
+  display: inline-flex;
+  align-items: flex-start;
 }
 
 .amount {
@@ -44,23 +48,23 @@ main {
   line-height: 1;
 }
 
-.unit {
-  align-self: center;
-  font-size: clamp(2rem, 9vw, 3.8rem);
+.delta {
+  margin-left: 3px;
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
   font-weight: 700;
   line-height: 1;
   color: #111;
 }
 
-.delta {
-  align-self: center;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #444;
-}
-
 .delta:empty {
   display: none;
+}
+
+.unit {
+  font-size: clamp(2rem, 9vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #111;
 }
 
 .footer {
@@ -80,8 +84,13 @@ main {
 .chart svg {
   display: block;
   width: 100%;
-  max-width: 320px;
-  height: 64px;
+  max-width: 340px;
+  height: auto;
   margin: 0 auto;
   color: #111;
+}
+
+.chart svg text {
+  font-size: 10px;
+  fill: #6b6b75;
 }

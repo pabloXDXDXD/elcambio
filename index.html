@@ -11,15 +11,17 @@
     <p class="title">El dólar está a</p>
     <p class="rate">
       <span class="pair">1 USD =</span>
-      <span class="amount" id="rate">—</span>
+      <span class="figure">
+        <span class="amount" id="rate">—</span>
+        <span class="delta" id="delta"></span>
+      </span>
       <span class="unit">CUP</span>
-      <span class="delta" id="delta"></span>
     </p>
     <p class="footer">
       <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
     </p>
     <p class="chart">
-      <svg id="chart" viewBox="0 0 320 64" role="img" aria-label="Tasa del dólar en los últimos 90 días"></svg>
+      <svg id="chart" viewBox="0 0 340 92" role="img" aria-label="Tasa del dólar en los últimos 90 días"></svg>
     </p>
   </main>
 
@@ -29,6 +31,7 @@
     const fechaEl = document.getElementById("fecha");
     const chartEl = document.getElementById("chart");
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
     function formatFecha(iso) {
       const [y, m, d] = iso.split("-").map(Number);
@@ -44,30 +47,48 @@
       const diff = Math.round(data.valor) - Math.round(data.anterior.valor);
       deltaEl.title = "Respecto al " + formatFecha(data.anterior.fecha);
       if (diff > 0) {
-        deltaEl.textContent = "↑ " + diff;
+        deltaEl.textContent = "▲ " + diff;
       } else if (diff < 0) {
-        deltaEl.textContent = "↓ " + Math.abs(diff);
+        deltaEl.textContent = "▼ " + Math.abs(diff);
       } else {
-        deltaEl.textContent = "±0";
+        deltaEl.textContent = "▶ 0";
       }
     }
 
     function drawChart(dias) {
       if (!dias || dias.length < 2) return;
-      const W = 320, H = 64, pad = 6;
+      const L = 4, R = 280, T = 8, B = 64;
       const valores = dias.map(function (d) { return d.valor; });
       const min = Math.min.apply(null, valores);
       const max = Math.max.apply(null, valores);
-      const x = function (i) { return pad + (i * (W - 2 * pad)) / (dias.length - 1); };
+      const x = function (i) { return L + (i * (R - L)) / (dias.length - 1); };
       const y = function (v) {
-        if (max === min) return H / 2;
-        return H - pad - ((v - min) * (H - 2 * pad)) / (max - min);
+        if (max === min) return (T + B) / 2;
+        return B - ((v - min) * (B - T)) / (max - min);
       };
       const puntos = valores.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); }).join(" ");
+      const area = puntos + " " + R + "," + B + " " + L + "," + B;
       const last = dias.length - 1;
+
+      let mesPrevio = "";
+      const etiquetasMes = [];
+      dias.forEach(function (d, i) {
+        const partes = d.fecha.split("-").map(Number);
+        const clave = partes[0] + "-" + partes[1];
+        if (clave !== mesPrevio) {
+          mesPrevio = clave;
+          const ancla = i === 0 ? "start" : (i === dias.length - 1 ? "end" : "middle");
+          etiquetasMes.push('<text x="' + x(i).toFixed(1) + '" y="84" text-anchor="' + ancla + '">' + MESES_CORTOS[partes[1] - 1] + "</text>");
+        }
+      });
+
       chartEl.innerHTML =
+        '<polygon fill="currentColor" fill-opacity="0.07" points="' + area + '"/>' +
         '<polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="' + puntos + '"/>' +
-        '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(valores[last]).toFixed(1) + '" r="2.5" fill="currentColor"/>';
+        '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(valores[last]).toFixed(1) + '" r="2.5" fill="currentColor"/>' +
+        etiquetasMes.join("") +
+        '<text x="' + (R + 10) + '" y="' + T + '" dominant-baseline="middle">' + Math.round(max) + "</text>" +
+        '<text x="' + (R + 10) + '" y="' + B + '" dominant-baseline="middle">' + Math.round(min) + "</text>";
     }
 
     async function load() {
