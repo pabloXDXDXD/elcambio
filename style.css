@@ -32,6 +32,11 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+.pair {
+  font-size: 1.1rem;
+  color: #6b6b75;
+}
+
 .amount {
   font-size: clamp(3rem, 14vw, 6rem);
   font-weight: 700;
