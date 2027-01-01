@@ -3,7 +3,11 @@
   "valor": 970.0,
   "calculo": "mediana",
   "fecha": "2027-01-01",
-  "hora": "10:23:23",
+  "hora": "10:38:22",
   "zona_horaria": "America/Havana",
-  "fuente": "elTOQUE"
+  "fuente": "elTOQUE",
+  "anterior": {
+    "fecha": "2026-12-31",
+    "valor": 970.0
+  }
 }
