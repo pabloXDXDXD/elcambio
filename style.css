@@ -48,8 +48,18 @@ main {
   color: #6b6b75;
 }
 
+.delta {
+  margin: 18px 0 0;
+  font-size: 0.95rem;
+  color: #444;
+}
+
+.delta:empty {
+  display: none;
+}
+
 .footer {
-  margin: 28px 0 0;
+  margin: 10px 0 0;
   font-size: 0.8rem;
   color: #6b6b75;
 }

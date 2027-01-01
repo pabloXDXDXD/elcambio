@@ -8,6 +8,7 @@ from pathlib import Path
 import requests
 
 API_URL = "https://tasas.eltoque.com/v2/tasas"
+HISTORICO_URL = "https://tasas.eltoque.com/v2/historico"
 OUTPUT = Path(__file__).resolve().parent / "datos.json"
 ATTEMPTS = 4
 TIMEOUT = 15
@@ -29,13 +30,13 @@ def usd_rate(payload):
     raise ValueError("USD row missing from elTOQUE payload")
 
 
-def fetch_payload(token):
-    """Fetch /v2/tasas, retrying on connection errors and timeouts."""
+def _get_json(url, token, params=None):
+    """GET a JSON endpoint, retrying on connection errors and timeouts."""
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     last_error = None
     for attempt in range(ATTEMPTS):
         try:
-            response = requests.get(API_URL, headers=headers, timeout=TIMEOUT)
+            response = requests.get(url, params=params, headers=headers, timeout=TIMEOUT)
             response.raise_for_status()
             return response.json()
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as error:
@@ -45,10 +46,33 @@ def fetch_payload(token):
     raise last_error
 
 
-def write_if_changed(data, path=OUTPUT):
+def fetch_payload(token):
+    """Return the raw /v2/tasas payload."""
+    return _get_json(API_URL, token)
+
+
+def fetch_historico(token):
+    """Return the /v2/historico payload for USD."""
+    return _get_json(HISTORICO_URL, token, {"moneda": "USD"})
+
+
+def previous_day(payload, fecha):
+    """Return {fecha, valor} for the latest day before `fecha`, or None."""
+    for moneda in payload.get("monedas", []):
+        if moneda.get("moneda") != "USD":
+            continue
+        earlier = [d for d in moneda.get("dias", []) if d.get("fecha", "") < fecha]
+        if not earlier:
+            return None
+        last = max(earlier, key=lambda d: d["fecha"])
+        return {"fecha": last["fecha"], "valor": last["valor"]}
+    return None
+
+
+def write_if_changed(data, path=None):
     """Write datos.json only when its content changed. Return True when written."""
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    path = Path(path)
+    path = Path(path) if path else OUTPUT
     if path.exists() and path.read_text(encoding="utf-8") == text:
         return False
     path.write_text(text, encoding="utf-8")
@@ -61,6 +85,13 @@ def main():
         print("ELTOQUE_TOKEN is not set", file=sys.stderr)
         return 1
     data = usd_rate(fetch_payload(token))
+    try:
+        anterior = previous_day(fetch_historico(token), data["fecha"])
+    except Exception as error:
+        anterior = None
+        print(f"historico unavailable: {error}", file=sys.stderr)
+    if anterior is not None:
+        data["anterior"] = anterior
     changed = write_if_changed(data)
     print("datos.json " + ("updated" if changed else "unchanged"))
     print(json.dumps(data, ensure_ascii=False))

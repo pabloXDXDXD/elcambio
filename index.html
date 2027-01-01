@@ -14,6 +14,7 @@
       <span class="amount" id="rate">—</span>
       <span class="unit">CUP</span>
     </p>
+    <p class="delta" id="delta"></p>
     <p class="footer">
       <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
     </p>
@@ -21,6 +22,7 @@
 
   <script>
     const rateEl = document.getElementById("rate");
+    const deltaEl = document.getElementById("delta");
     const fechaEl = document.getElementById("fecha");
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -29,12 +31,31 @@
       return d + " de " + MESES[m - 1] + " de " + y;
     }
 
+    function renderDelta(data) {
+      if (!data.anterior) {
+        deltaEl.textContent = "";
+        return;
+      }
+      const hoy = Math.round(data.valor);
+      const antes = Math.round(data.anterior.valor);
+      const diff = hoy - antes;
+      const cuando = formatFecha(data.anterior.fecha);
+      if (diff === 0) {
+        deltaEl.textContent = "Igual que el " + cuando;
+      } else if (diff > 0) {
+        deltaEl.textContent = "▲ Subió " + diff + " CUP respecto al " + cuando;
+      } else {
+        deltaEl.textContent = "▼ Bajó " + Math.abs(diff) + " CUP respecto al " + cuando;
+      }
+    }
+
     async function load() {
       try {
         const res = await fetch("datos.json?ts=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         rateEl.textContent = Math.round(data.valor);
+        renderDelta(data);
         fechaEl.textContent = "Tasa del " + formatFecha(data.fecha);
       } catch (err) {
         fechaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
