@@ -283,6 +283,9 @@ main {
 }
 
 .share-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: inherit;
   font-size: 0.85rem;
   padding: 6px 12px;
@@ -291,6 +294,16 @@ main {
   background: #fff;
   color: #222;
   cursor: pointer;
+}
+
+.share-actions button[hidden] {
+  display: none;
+}
+
+.share-actions svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
 }
 
 .share-actions button:hover {
