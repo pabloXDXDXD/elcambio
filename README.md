@@ -1,12 +1,13 @@
 # Tasa USD Cuba
 
-A one-screen static page that shows the informal USD exchange rate in Cuba (TRMI), sourced from the elTOQUE API. Built as a CS50x final project.
+A one-screen static page that shows the informal USD exchange rate in Cuba (TRMI), sourced from the elTOQUE API. Built as a CS50x final project. Live at https://pabloxdxdxd.github.io/elcambio/.
 
 ## How it works
 
 - A GitHub Actions workflow (`.github/workflows/actualizar.yml`) runs every 15 minutes. It executes `actualizar.py`, which calls `https://tasas.eltoque.com/v2/tasas` with the `ELTOQUE_TOKEN` repository secret, extracts the USD row, looks up the previous trading day in `https://tasas.eltoque.com/v2/historico?moneda=USD`, and writes `datos.json` and `historico.json` only when their content changed.
 - GitHub Pages serves `index.html`, `style.css`, `datos.json` and `historico.json`.
-- `index.html` reads both files: it shows the rate with a small triangle and the change versus the previous day, the rate date, the source credit and a small line chart of the last 90 days with month labels and its minimum and maximum.
+- `index.html` reads both files: it shows the rate with a small triangle and the change versus the previous day (red when it rises, green when it falls), the rate date, the source credit and a small line chart of the last 90 days with month labels and its minimum and maximum.
+- The `Compartir` button opens a dialog that draws a shareable 1080×1080 (or 1080×1350) PNG card on a canvas, with live preview and options: chart on/off, chart numbers, month labels, area fill, delta triangle, typeface, format and background. The card can be downloaded or sent through the Web Share API when the browser supports it. Everything is rendered in the browser; no key or network call is involved.
 
 ## Setup
 
