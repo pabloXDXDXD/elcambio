@@ -2,12 +2,12 @@
   "moneda": "USD",
   "valor": 970.0,
   "calculo": "mediana",
-  "fecha": "2027-01-01",
-  "hora": "21:33:17",
+  "fecha": "2027-01-02",
+  "hora": "04:38:03",
   "zona_horaria": "America/Havana",
   "fuente": "elTOQUE",
   "anterior": {
-    "fecha": "2026-12-31",
+    "fecha": "2027-01-01",
     "valor": 970.0
   }
 }
