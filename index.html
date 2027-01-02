@@ -169,9 +169,9 @@
       },
       cuba: {
         label: "Cuba",
-        bg: "#002a8f", ink: "#ffffff", muted: "#ffffff", line: "#ffffff", halo: "#0b2a6b",
-        fill: "rgba(255, 255, 255, 0.28)", up: "#ff4040", down: "#2e9e4f", same: "#ffffff",
-        lineWidth: 4, dot: 7, border: 0, texture: "flag", monthsUpper: false,
+        bg: "#ffffff", ink: "#111111", muted: "#6b6b75", line: "#002a8f",
+        fill: "rgba(0, 42, 143, 0.10)", up: "#cf142b", down: "#1e7e34", same: "#111111",
+        lineWidth: 4, dot: 7, border: 0, texture: "flag", flagAlpha: 0.22, monthsUpper: false,
         defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sistema", fontNum: "sistema" }
       }
     };
@@ -291,9 +291,11 @@
       g.fill();
     }
 
-    function pintarBandera(ctx, ancho, alto) {
+    function pintarBandera(ctx, ancho, alto, alfa) {
       const franjas = ["#002a8f", "#ffffff", "#002a8f", "#ffffff", "#002a8f"];
       const altoF = alto / 5;
+      ctx.save();
+      ctx.globalAlpha = alfa;
       franjas.forEach(function (color, i) {
         ctx.fillStyle = color;
         ctx.fillRect(0, i * altoF, ancho, altoF + 1);
@@ -308,6 +310,7 @@
       ctx.fill();
       ctx.fillStyle = "#ffffff";
       estrellaBandera(ctx, prof / 3, alto / 2, Math.min(alto * 0.16, ancho / 7));
+      ctx.restore();
     }
 
     function dibujarTarjeta(op, escala) {
@@ -320,7 +323,6 @@
       const fuente = (FUENTES[op.font] || FUENTES.sistema).stack;
       const fuenteCifra = (FUENTES[op.fontNum] || FUENTES[op.font] || FUENTES.sistema).stack;
       const linea = tema.line || tema.ink;
-      const halo = tema.halo || null;
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(ancho * e));
@@ -330,7 +332,7 @@
       ctx.fillStyle = tema.bg;
       ctx.fillRect(0, 0, ancho, alto);
       if (tema.texture === "paper") pintarPapel(ctx, ancho, alto);
-      else if (tema.texture === "flag") pintarBandera(ctx, ancho, alto);
+      else if (tema.texture === "flag") pintarBandera(ctx, ancho, alto, tema.flagAlpha || 1);
       if (tema.border > 0) {
         ctx.strokeStyle = tema.ink;
         ctx.lineWidth = tema.border;
@@ -339,14 +341,7 @@
       }
       ctx.textBaseline = "alphabetic";
 
-      const escribir = function (texto, px, py, color, grosor) {
-        if (halo) {
-          ctx.lineJoin = "round";
-          ctx.lineCap = "round";
-          ctx.lineWidth = grosor;
-          ctx.strokeStyle = halo;
-          ctx.strokeText(texto, px, py);
-        }
+      const escribir = function (texto, px, py, color) {
         ctx.fillStyle = color;
         ctx.fillText(texto, px, py);
       };
@@ -432,22 +427,10 @@
         trazar();
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        if (halo) {
-          ctx.strokeStyle = halo;
-          ctx.lineWidth = (tema.lineWidth || 4) + 8;
-          ctx.stroke();
-          trazar();
-        }
         ctx.strokeStyle = linea;
         ctx.lineWidth = tema.lineWidth || 4;
         ctx.stroke();
         const last = dias.length - 1;
-        if (halo) {
-          ctx.beginPath();
-          ctx.arc(px(last), py(valores[last]), (tema.dot || 7) + 4, 0, Math.PI * 2);
-          ctx.fillStyle = halo;
-          ctx.fill();
-        }
         ctx.beginPath();
         ctx.arc(px(last), py(valores[last]), tema.dot || 7, 0, Math.PI * 2);
         ctx.fillStyle = linea;
