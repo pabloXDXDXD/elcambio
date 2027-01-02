@@ -20,13 +20,16 @@
     <p class="chart">
       <svg id="chart" viewBox="0 0 340 92" role="img" aria-label="Tasa del dólar en los últimos 90 días"></svg>
     </p>
+  </main>
+
+  <footer class="pie">
     <p class="footer">
       <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
     </p>
     <p class="share">
       <button class="share-btn" id="compartir" type="button" disabled>Compartir</button>
     </p>
-  </main>
+  </footer>
 
   <dialog class="share-dialog" id="shareDialog">
     <h2>Compartir</h2>
@@ -46,20 +49,29 @@
           <label class="opt"><input type="checkbox" id="optMonths"> Meses</label>
           <label class="opt"><input type="checkbox" id="optFill"> Relleno</label>
           <label class="opt"><input type="checkbox" id="optDelta"> Flechita del cambio</label>
-          <label class="opt">Tipografía
-            <select id="optFont">
-              <option value="sans">Sistema</option>
-              <option value="serif">Serif</option>
-              <option value="mono">Mono</option>
+          <label class="opt">Tipografía de la cifra
+            <select id="optFontNum"></select>
+          </label>
+          <label class="opt">Tipografía del texto
+            <select id="optFont"></select>
+          </label>
+        </div>
+        <div class="share-extra">
+          <label class="opt">Formato
+            <select id="optFormat">
+              <option value="square">Cuadrado 1080×1080</option>
+              <option value="vertical">Vertical 1080×1350</option>
+            </select>
+          </label>
+          <label class="opt">Rango
+            <select id="optRango">
+              <option value="7">Últimos 7 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="60">Últimos 60 días</option>
+              <option value="90">Últimos 90 días</option>
             </select>
           </label>
         </div>
-        <label class="opt opt-format">Formato
-          <select id="optFormat">
-            <option value="square">Cuadrado 1080×1080</option>
-            <option value="vertical">Vertical 1080×1350</option>
-          </select>
-        </label>
       </div>
       <img id="sharePreview" class="share-preview" alt="Vista previa">
     </div>
@@ -83,7 +95,9 @@
     const optFill = document.getElementById("optFill");
     const optDelta = document.getElementById("optDelta");
     const optFont = document.getElementById("optFont");
+    const optFontNum = document.getElementById("optFontNum");
     const optFormat = document.getElementById("optFormat");
+    const optRango = document.getElementById("optRango");
     const previewEl = document.getElementById("sharePreview");
     const downloadBtn = document.getElementById("shareDownload");
     const nativeBtn = document.getElementById("shareNative");
@@ -98,69 +112,76 @@
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     const FUENTES = {
-      sans: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-      serif: 'Georgia, "Times New Roman", serif',
-      mono: 'ui-monospace, Consolas, "Courier New", monospace'
+      sistema: { label: "Sistema", stack: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
+      arial: { label: "Arial", stack: "Arial, Helvetica, sans-serif" },
+      impact: { label: "Impact", stack: 'Impact, "Arial Black", "Haettenschweiler", sans-serif' },
+      trebuchet: { label: "Trebuchet", stack: '"Trebuchet MS", "Segoe UI", sans-serif' },
+      gothic: { label: "Century Gothic", stack: '"Century Gothic", "Avenir Next", Futura, sans-serif' },
+      georgia: { label: "Georgia", stack: 'Georgia, "Times New Roman", serif' },
+      palatino: { label: "Palatino", stack: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
+      times: { label: "Times", stack: '"Times New Roman", Times, serif' },
+      cambria: { label: "Cambria", stack: "Cambria, Cochin, Georgia, serif" },
+      consolas: { label: "Consolas", stack: 'ui-monospace, Consolas, "Courier New", monospace' },
+      courier: { label: "Courier", stack: '"Courier New", Courier, monospace' }
     };
     const TEMAS = {
       claro: {
         label: "Claro",
         bg: "#fafafa", ink: "#111111", muted: "#6b6b75", line: "#111111",
         fill: "rgba(17, 17, 17, 0.07)", up: "#c0392b", down: "#1e7e34", same: "#111111",
-        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+        lineWidth: 4, dot: 7, border: 0, texture: null, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sistema", fontNum: "sistema" }
       },
       oscuro: {
         label: "Oscuro",
         bg: "#0e0e11", ink: "#f2f2f2", muted: "#8b8b95", line: "#f2f2f2",
         fill: "rgba(242, 242, 242, 0.08)", up: "#f87171", down: "#4ade80", same: "#f2f2f2",
-        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+        lineWidth: 4, dot: 7, border: 0, texture: null, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sistema", fontNum: "sistema" }
       },
       minimal: {
         label: "Minimal",
         bg: "#ffffff", ink: "#111111", muted: "#b4b4bc", line: "#111111",
         fill: "rgba(17, 17, 17, 0.06)", up: "#c0392b", down: "#1e7e34", same: "#111111",
-        lineWidth: 3, dot: 6, border: 0, texture: null, numberFlag: false, monthsUpper: false,
-        defaults: { chart: true, numbers: false, months: true, fill: false, delta: true, font: "sans" }
+        lineWidth: 3, dot: 6, border: 0, texture: null, monthsUpper: false,
+        defaults: { chart: true, numbers: false, months: true, fill: false, delta: true, font: "sistema", fontNum: "sistema" }
       },
       papel: {
         label: "Papel",
         bg: "#f4efe6", ink: "#2b2620", muted: "#8a7f70", line: "#2b2620",
         fill: "rgba(43, 38, 32, 0.10)", up: "#b3392b", down: "#4a7c4a", same: "#2b2620",
-        lineWidth: 3, dot: 5, border: 0, texture: "paper", numberFlag: false, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "serif" }
+        lineWidth: 3, dot: 5, border: 0, texture: "paper", monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "georgia", fontNum: "georgia" }
       },
       brutal: {
         label: "Brutalista",
         bg: "#ffe600", ink: "#000000", muted: "#000000", line: "#000000",
         fill: "rgba(0, 0, 0, 0.14)", up: "#000000", down: "#000000", same: "#000000",
-        lineWidth: 7, dot: 8, border: 14, texture: null, numberFlag: false, monthsUpper: true,
-        defaults: { chart: true, numbers: true, months: true, fill: false, delta: true, font: "mono" }
+        lineWidth: 7, dot: 8, border: 14, texture: null, monthsUpper: true,
+        defaults: { chart: true, numbers: true, months: true, fill: false, delta: true, font: "consolas", fontNum: "impact" }
       },
       terminal: {
         label: "Terminal",
         bg: "#05090a", ink: "#d7ffd0", muted: "#3f7a52", line: "#d7ffd0",
         fill: "rgba(215, 255, 208, 0.12)", up: "#ff6b6b", down: "#7cff8a", same: "#d7ffd0",
-        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "mono" }
+        lineWidth: 4, dot: 7, border: 0, texture: null, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "consolas", fontNum: "consolas" }
       },
       cuba: {
         label: "Cuba",
-        bg: "#ffffff", ink: "#111111", muted: "#6b6b75", line: "#002a8f",
-        fill: "rgba(0, 42, 143, 0.10)", up: "#cf142b", down: "#1e7e34", same: "#111111",
-        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: true, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+        bg: "#002a8f", ink: "#ffffff", muted: "#ffffff", line: "#ffffff", halo: "#0b2a6b",
+        fill: "rgba(255, 255, 255, 0.28)", up: "#ff4040", down: "#2e9e4f", same: "#ffffff",
+        lineWidth: 4, dot: 7, border: 0, texture: "flag", monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sistema", fontNum: "sistema" }
       }
     };
 
     let datoActual = null;
     let diasActuales = null;
     let previewUrl = null;
-    let pngBlob = null;
-    let pngNombre = "dolar-cuba.png";
     let previewPedido = 0;
-    let opciones = Object.assign({ tema: "claro", personalizado: false, format: "square" }, TEMAS.claro.defaults);
+    let opciones = Object.assign({ tema: "claro", personalizado: false, format: "square", rango: 90 }, TEMAS.claro.defaults);
+    const ESCALA_PREVIEW = 360 / 1080;
 
     function formatFecha(iso) {
       const [y, m, d] = iso.split("-").map(Number);
@@ -255,23 +276,8 @@
       ctx.restore();
     }
 
-    function banderaCubana(g, x0, y0, w, h) {
-      const franjas = ["#002a8f", "#ffffff", "#002a8f", "#ffffff", "#002a8f"];
-      const altoF = h / 5;
-      franjas.forEach(function (color, i) {
-        g.fillStyle = color;
-        g.fillRect(x0, y0 + i * altoF, w, altoF + 1);
-      });
-      const prof = Math.min(w, h);
-      g.fillStyle = "#cf142b";
-      g.beginPath();
-      g.moveTo(x0, y0);
-      g.lineTo(x0 + prof, y0 + h / 2);
-      g.lineTo(x0, y0 + h);
-      g.closePath();
-      g.fill();
-      const cx = x0 + prof / 3, cy = y0 + h / 2, rOut = h * 0.17, rIn = rOut * 0.382;
-      g.fillStyle = "#ffffff";
+    function estrellaBandera(g, cx, cy, rOut) {
+      const rIn = rOut * 0.382;
       g.beginPath();
       for (let i = 0; i < 10; i++) {
         const r = i % 2 === 0 ? rOut : rIn;
@@ -285,34 +291,23 @@
       g.fill();
     }
 
-    function crearCifraBandera(texto, fuente, tamano, pad) {
-      const sonda = document.createElement("canvas").getContext("2d");
-      sonda.font = fuente;
-      const m0 = sonda.measureText(texto);
-      const asc = typeof m0.actualBoundingBoxAscent === "number" ? m0.actualBoundingBoxAscent : tamano * 0.72;
-      const desc = typeof m0.actualBoundingBoxDescent === "number" ? m0.actualBoundingBoxDescent : 0;
-      const izq = typeof m0.actualBoundingBoxLeft === "number" ? m0.actualBoundingBoxLeft : 0;
-      const der = typeof m0.actualBoundingBoxRight === "number" ? m0.actualBoundingBoxRight : m0.width;
-      const anchoGlifo = Math.max(1, Math.ceil(der + izq));
-      const altoGlifo = Math.max(1, Math.ceil(asc + desc));
-      const m = document.createElement("canvas");
-      m.width = anchoGlifo + pad * 2;
-      m.height = altoGlifo + pad * 2;
-      const g = m.getContext("2d");
-      g.font = fuente;
-      g.textAlign = "left";
-      g.textBaseline = "alphabetic";
-      g.fillStyle = "#000";
-      const origenX = pad + izq;
-      const baseY = pad + asc;
-      g.fillText(texto, origenX, baseY);
-      const f = document.createElement("canvas");
-      f.width = m.width;
-      f.height = m.height;
-      banderaCubana(f.getContext("2d"), pad, pad, anchoGlifo, altoGlifo);
-      g.globalCompositeOperation = "source-in";
-      g.drawImage(f, 0, 0);
-      return { canvas: m, baseX: origenX, baseY: baseY };
+    function pintarBandera(ctx, ancho, alto) {
+      const franjas = ["#002a8f", "#ffffff", "#002a8f", "#ffffff", "#002a8f"];
+      const altoF = alto / 5;
+      franjas.forEach(function (color, i) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, i * altoF, ancho, altoF + 1);
+      });
+      const prof = ancho / 2;
+      ctx.fillStyle = "#cf142b";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(prof, alto / 2);
+      ctx.lineTo(0, alto);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      estrellaBandera(ctx, prof / 3, alto / 2, Math.min(alto * 0.16, ancho / 7));
     }
 
     function dibujarTarjeta(op, escala) {
@@ -322,8 +317,10 @@
       const alto = op.format === "vertical" ? 1350 : 1080;
       const extra = (alto - 1080) / 2;
       const tema = TEMAS[op.tema] || TEMAS.claro;
-      const fuente = FUENTES[op.font] || FUENTES.sans;
+      const fuente = (FUENTES[op.font] || FUENTES.sistema).stack;
+      const fuenteCifra = (FUENTES[op.fontNum] || FUENTES[op.font] || FUENTES.sistema).stack;
       const linea = tema.line || tema.ink;
+      const halo = tema.halo || null;
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(ancho * e));
@@ -333,6 +330,7 @@
       ctx.fillStyle = tema.bg;
       ctx.fillRect(0, 0, ancho, alto);
       if (tema.texture === "paper") pintarPapel(ctx, ancho, alto);
+      else if (tema.texture === "flag") pintarBandera(ctx, ancho, alto);
       if (tema.border > 0) {
         ctx.strokeStyle = tema.ink;
         ctx.lineWidth = tema.border;
@@ -341,21 +339,35 @@
       }
       ctx.textBaseline = "alphabetic";
 
-      const conGrafica = op.chart && Array.isArray(diasActuales) && diasActuales.length > 1;
+      const escribir = function (texto, px, py, color, grosor) {
+        if (halo) {
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.lineWidth = grosor;
+          ctx.strokeStyle = halo;
+          ctx.strokeText(texto, px, py);
+        }
+        ctx.fillStyle = color;
+        ctx.fillText(texto, px, py);
+      };
+
+      const base = Array.isArray(diasActuales) ? diasActuales : [];
+      const rango = Math.max(2, op.rango || 90);
+      const dias = base.slice(Math.max(0, base.length - rango));
+      const conGrafica = op.chart && dias.length > 1;
       const yTitulo = (conGrafica ? 330 : 500) + extra;
       const yBase = (conGrafica ? 570 : 740) + extra;
 
       ctx.font = "400 44px " + fuente;
-      ctx.fillStyle = tema.muted;
       ctx.textAlign = "center";
-      ctx.fillText("El dólar está a", ancho / 2, yTitulo);
+      escribir("El dólar está a", ancho / 2, yTitulo, tema.muted, 8);
 
       const info = op.delta ? deltaInfo(datoActual) : null;
       const textoPar = "1 USD =";
       const textoNum = String(Math.round(datoActual.valor));
       const textoUnit = "CUP";
       const fuentePar = "400 40px " + fuente;
-      const fuenteNum = "700 220px " + fuente;
+      const fuenteNum = "700 220px " + fuenteCifra;
       const fuenteUnit = "400 40px " + fuente;
       const fuenteDelta = "700 46px " + fuente;
       ctx.font = fuentePar;
@@ -376,32 +388,22 @@
 
       ctx.textAlign = "left";
       ctx.font = fuentePar;
-      ctx.fillStyle = tema.muted;
-      ctx.fillText(textoPar, x, yBase);
+      escribir(textoPar, x, yBase, tema.muted, 7);
       x += wPar + hueco;
-      if (tema.numberFlag) {
-        const mascara = crearCifraBandera(textoNum, fuenteNum, 220, 8);
-        ctx.drawImage(mascara.canvas, x - mascara.baseX, yBase - mascara.baseY);
-      } else {
-        ctx.font = fuenteNum;
-        ctx.fillStyle = tema.ink;
-        ctx.fillText(textoNum, x, yBase);
-      }
+      ctx.font = fuenteNum;
+      escribir(textoNum, x, yBase, tema.ink, 16);
       x += wNum;
       if (info) {
         x += huecoDelta;
         ctx.font = fuenteDelta;
-        ctx.fillStyle = tema[info.kind] || tema.ink;
-        ctx.fillText(info.text, x, yBase - Math.round(220 * 0.57));
+        escribir(info.text, x, yBase - Math.round(220 * 0.57), tema[info.kind] || tema.ink, 8);
         x += wDelta;
       }
       x += hueco;
       ctx.font = fuenteUnit;
-      ctx.fillStyle = tema.muted;
-      ctx.fillText(textoUnit, x, yBase);
+      escribir(textoUnit, x, yBase, tema.muted, 7);
 
       if (conGrafica) {
-        const dias = diasActuales;
         const L = 180, R = 830, T = 660 + extra, B = 820 + extra;
         const valores = dias.map(function (d) { return d.valor; });
         const min = Math.min.apply(null, valores);
@@ -428,12 +430,24 @@
           ctx.fill();
         }
         trazar();
-        ctx.strokeStyle = linea;
-        ctx.lineWidth = tema.lineWidth || 4;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
+        if (halo) {
+          ctx.strokeStyle = halo;
+          ctx.lineWidth = (tema.lineWidth || 4) + 8;
+          ctx.stroke();
+          trazar();
+        }
+        ctx.strokeStyle = linea;
+        ctx.lineWidth = tema.lineWidth || 4;
         ctx.stroke();
         const last = dias.length - 1;
+        if (halo) {
+          ctx.beginPath();
+          ctx.arc(px(last), py(valores[last]), (tema.dot || 7) + 4, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+        }
         ctx.beginPath();
         ctx.arc(px(last), py(valores[last]), tema.dot || 7, 0, Math.PI * 2);
         ctx.fillStyle = linea;
@@ -441,7 +455,6 @@
 
         if (op.months) {
           ctx.font = "400 26px " + fuente;
-          ctx.fillStyle = tema.muted;
           let mesPrevio = "";
           dias.forEach(function (d, i) {
             const partes = d.fecha.split("-").map(Number);
@@ -450,24 +463,22 @@
             mesPrevio = clave;
             ctx.textAlign = i === 0 ? "left" : (i === dias.length - 1 ? "right" : "center");
             const nombre = MESES_CORTOS[partes[1] - 1];
-            ctx.fillText(tema.monthsUpper ? nombre.toUpperCase() : nombre, px(i), B + 40);
+            escribir(tema.monthsUpper ? nombre.toUpperCase() : nombre, px(i), B + 40, tema.muted, 5);
           });
         }
         if (op.numbers) {
           ctx.font = "400 26px " + fuente;
-          ctx.fillStyle = tema.muted;
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(Math.round(max)), R + 16, T);
-          ctx.fillText(String(Math.round(min)), R + 16, B);
+          escribir(String(Math.round(max)), R + 16, T, tema.muted, 5);
+          escribir(String(Math.round(min)), R + 16, B, tema.muted, 5);
           ctx.textBaseline = "alphabetic";
         }
       }
 
       ctx.textAlign = "center";
       ctx.font = "400 26px " + fuente;
-      ctx.fillStyle = tema.muted;
-      ctx.fillText("Tasa del " + formatFecha(datoActual.fecha) + " · Fuente: elTOQUE", ancho / 2, 935 + extra);
+      escribir("Tasa del " + formatFecha(datoActual.fecha) + " · Fuente: elTOQUE", ancho / 2, 935 + extra, tema.muted, 5);
 
       return canvas;
     }
@@ -481,8 +492,21 @@
         fill: opciones.fill,
         delta: opciones.delta,
         font: opciones.font,
-        format: opciones.format
+        fontNum: opciones.fontNum,
+        format: opciones.format,
+        rango: opciones.rango
       };
+    }
+
+    function llenarFuentes() {
+      Object.keys(FUENTES).forEach(function (id) {
+        [optFont, optFontNum].forEach(function (sel) {
+          const o = document.createElement("option");
+          o.value = id;
+          o.textContent = FUENTES[id].label;
+          sel.appendChild(o);
+        });
+      });
     }
 
     function construirTemas() {
@@ -495,7 +519,7 @@
         const mini = document.createElement("canvas");
         mini.width = 180;
         mini.height = 180;
-        const opMini = Object.assign({ tema: id, format: "square" }, tema.defaults);
+        const opMini = Object.assign({ tema: id, format: "square", rango: opciones.rango }, tema.defaults);
         const card = dibujarTarjeta(opMini, 180 / 1080);
         if (card) {
           const g = mini.getContext("2d");
@@ -519,7 +543,9 @@
       optFill.checked = opciones.fill;
       optDelta.checked = opciones.delta;
       optFont.value = opciones.font;
+      optFontNum.value = opciones.fontNum;
       optFormat.value = opciones.format;
+      optRango.value = String(opciones.rango);
       optNumbers.disabled = !opciones.chart;
       optMonths.disabled = !opciones.chart;
       optFill.disabled = !opciones.chart;
@@ -534,7 +560,7 @@
     function elegirTema(id) {
       const tema = TEMAS[id];
       if (!tema) return;
-      opciones = Object.assign({ tema: id, personalizado: false, format: opciones.format }, tema.defaults);
+      opciones = Object.assign({ tema: id, personalizado: false, format: opciones.format, rango: opciones.rango }, tema.defaults);
       sincronizarControles();
       actualizarPreview();
     }
@@ -556,25 +582,33 @@
     }
 
     function actualizarPreview() {
-      const op = opcionesTarjeta();
-      const canvas = dibujarTarjeta(op);
+      const canvas = dibujarTarjeta(opcionesTarjeta(), ESCALA_PREVIEW);
       if (!canvas) return;
       const pedido = ++previewPedido;
-      pngNombre = "dolar-cuba-" + datoActual.fecha + ".png";
       canvas.toBlob(function (blob) {
         if (!blob || pedido !== previewPedido) return;
-        pngBlob = blob;
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = URL.createObjectURL(blob);
         previewEl.src = previewUrl;
-        if (navigator.canShare) {
-          try {
-            nativeBtn.hidden = !navigator.canShare({ files: [new File([blob], pngNombre, { type: "image/png" })] });
-          } catch (err) {
-            nativeBtn.hidden = true;
-          }
-        }
       }, "image/png");
+    }
+
+    function tarjetaCompleta() {
+      return dibujarTarjeta(opcionesTarjeta(), 1);
+    }
+
+    function nombrePng() {
+      return "dolar-cuba-" + datoActual.fecha + ".png";
+    }
+
+    function puedeCompartirArchivos() {
+      if (!navigator.canShare) return false;
+      try {
+        const muestra = new File([new Uint8Array([137, 80, 78, 71])], "muestra.png", { type: "image/png" });
+        return navigator.canShare({ files: [muestra] });
+      } catch (err) {
+        return false;
+      }
     }
 
     async function load() {
@@ -605,6 +639,7 @@
     shareBtn.addEventListener("click", function () {
       if (!datoActual) return;
       if (!themeGrid.children.length) construirTemas();
+      nativeBtn.hidden = !puedeCompartirArchivos();
       sincronizarControles();
       shareDialog.showModal();
       actualizarPreview();
@@ -622,8 +657,18 @@
       marcarPersonalizado();
     });
 
+    optFontNum.addEventListener("change", function () {
+      opciones.fontNum = optFontNum.value;
+      marcarPersonalizado();
+    });
+
     optFormat.addEventListener("change", function () {
       opciones.format = optFormat.value;
+      actualizarPreview();
+    });
+
+    optRango.addEventListener("change", function () {
+      opciones.rango = Number(optRango.value);
       actualizarPreview();
     });
 
@@ -631,20 +676,26 @@
     tabAvanzado.addEventListener("click", function () { setTab("avanzado"); });
 
     downloadBtn.addEventListener("click", function () {
-      if (!previewUrl || !pngBlob) return;
+      const canvas = tarjetaCompleta();
+      if (!canvas) return;
       const a = document.createElement("a");
-      a.href = previewUrl;
-      a.download = pngNombre;
+      a.href = canvas.toDataURL("image/png");
+      a.download = nombrePng();
       document.body.appendChild(a);
       a.click();
       a.remove();
     });
 
-    nativeBtn.addEventListener("click", async function () {
-      if (!pngBlob) return;
-      try {
-        await navigator.share({ files: [new File([pngBlob], pngNombre, { type: "image/png" })], title: "Dólar en Cuba" });
-      } catch (err) {}
+    nativeBtn.addEventListener("click", function () {
+      const canvas = tarjetaCompleta();
+      if (!canvas) return;
+      const nombre = nombrePng();
+      canvas.toBlob(async function (blob) {
+        if (!blob) return;
+        try {
+          await navigator.share({ files: [new File([blob], nombre, { type: "image/png" })], title: "Dólar en Cuba" });
+        } catch (err) {}
+      }, "image/png");
     });
 
     closeBtn.addEventListener("click", function () {
@@ -655,6 +706,7 @@
       if (event.target === shareDialog) shareDialog.close();
     });
 
+    llenarFuentes();
     load();
     loadSerie();
     setInterval(load, 300000);
