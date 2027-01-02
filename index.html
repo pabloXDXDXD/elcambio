@@ -23,39 +23,112 @@
     <p class="footer">
       <span id="fecha"></span> · Fuente: <a href="https://eltoque.com" target="_blank" rel="noopener">elTOQUE</a>
     </p>
+    <p class="share">
+      <button class="share-btn" id="compartir" type="button" disabled>Compartir</button>
+    </p>
   </main>
+
+  <dialog class="share-dialog" id="shareDialog">
+    <h2>Compartir</h2>
+    <div class="share-body">
+      <div class="share-opts">
+        <label class="opt"><input type="checkbox" id="optChart" checked> Gráfica</label>
+        <label class="opt"><input type="checkbox" id="optNumbers" checked> Números en la gráfica</label>
+        <label class="opt"><input type="checkbox" id="optMonths" checked> Meses</label>
+        <label class="opt"><input type="checkbox" id="optFill" checked> Relleno</label>
+        <label class="opt"><input type="checkbox" id="optDelta" checked> Flechita del cambio</label>
+        <label class="opt">Tipografía
+          <select id="optFont">
+            <option value="sans">Sistema</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Mono</option>
+          </select>
+        </label>
+        <label class="opt">Formato
+          <select id="optFormat">
+            <option value="square">Cuadrado 1080×1080</option>
+            <option value="vertical">Vertical 1080×1350</option>
+          </select>
+        </label>
+        <label class="opt">Fondo
+          <select id="optBg">
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+          </select>
+        </label>
+      </div>
+      <img id="sharePreview" class="share-preview" alt="Vista previa">
+    </div>
+    <div class="share-actions">
+      <button type="button" id="shareDownload">Descargar PNG</button>
+      <button type="button" id="shareNative" hidden>Compartir</button>
+      <button type="button" id="shareClose">Cerrar</button>
+    </div>
+  </dialog>
 
   <script>
     const rateEl = document.getElementById("rate");
     const deltaEl = document.getElementById("delta");
     const fechaEl = document.getElementById("fecha");
     const chartEl = document.getElementById("chart");
+    const shareBtn = document.getElementById("compartir");
+    const shareDialog = document.getElementById("shareDialog");
+    const optChart = document.getElementById("optChart");
+    const optNumbers = document.getElementById("optNumbers");
+    const optMonths = document.getElementById("optMonths");
+    const optFill = document.getElementById("optFill");
+    const optDelta = document.getElementById("optDelta");
+    const optFont = document.getElementById("optFont");
+    const optFormat = document.getElementById("optFormat");
+    const optBg = document.getElementById("optBg");
+    const previewEl = document.getElementById("sharePreview");
+    const downloadBtn = document.getElementById("shareDownload");
+    const nativeBtn = document.getElementById("shareNative");
+    const closeBtn = document.getElementById("shareClose");
+
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const FUENTES = {
+      sans: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+      serif: 'Georgia, "Times New Roman", serif',
+      mono: 'ui-monospace, Consolas, "Courier New", monospace'
+    };
+    const TEMAS = {
+      light: { bg: "#fafafa", ink: "#111111", muted: "#6b6b75", fill: "rgba(17, 17, 17, 0.07)", up: "#c0392b", down: "#1e7e34", same: "#111111" },
+      dark: { bg: "#0e0e11", ink: "#f2f2f2", muted: "#8b8b95", fill: "rgba(242, 242, 242, 0.08)", up: "#f87171", down: "#4ade80", same: "#f2f2f2" }
+    };
+
+    let datoActual = null;
+    let diasActuales = null;
+    let previewUrl = null;
+    let pngBlob = null;
+    let pngNombre = "dolar-cuba.png";
+    let previewPedido = 0;
 
     function formatFecha(iso) {
       const [y, m, d] = iso.split("-").map(Number);
       return d + " de " + MESES[m - 1] + " de " + y;
     }
 
+    function deltaInfo(data) {
+      if (!data.anterior) return null;
+      const diff = Math.round(data.valor) - Math.round(data.anterior.valor);
+      if (diff > 0) return { text: "▲ " + diff, kind: "up" };
+      if (diff < 0) return { text: "▼ " + Math.abs(diff), kind: "down" };
+      return { text: "▶ 0", kind: "same" };
+    }
+
     function renderDelta(data) {
+      const info = deltaInfo(data);
       deltaEl.classList.remove("up", "down");
-      if (!data.anterior) {
+      if (!info) {
         deltaEl.textContent = "";
         deltaEl.removeAttribute("title");
         return;
       }
-      const diff = Math.round(data.valor) - Math.round(data.anterior.valor);
+      deltaEl.textContent = info.text;
+      if (info.kind !== "same") deltaEl.classList.add(info.kind);
       deltaEl.title = "Respecto al " + formatFecha(data.anterior.fecha);
-      if (diff > 0) {
-        deltaEl.textContent = "▲ " + diff;
-        deltaEl.classList.add("up");
-      } else if (diff < 0) {
-        deltaEl.textContent = "▼ " + Math.abs(diff);
-        deltaEl.classList.add("down");
-      } else {
-        deltaEl.textContent = "▶ 0";
-      }
     }
 
     function drawChart(dias) {
@@ -94,14 +167,195 @@
         '<text x="' + (R + 10) + '" y="' + B + '" dominant-baseline="middle">' + Math.round(min) + "</text>";
     }
 
+    function dibujarTarjeta(op) {
+      if (!datoActual) return null;
+      const ancho = 1080;
+      const alto = op.format === "vertical" ? 1350 : 1080;
+      const extra = (alto - 1080) / 2;
+      const tema = TEMAS[op.bg] || TEMAS.light;
+      const fuente = FUENTES[op.font] || FUENTES.sans;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = ancho;
+      canvas.height = alto;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = tema.bg;
+      ctx.fillRect(0, 0, ancho, alto);
+      ctx.textBaseline = "alphabetic";
+
+      const conGrafica = op.chart && Array.isArray(diasActuales) && diasActuales.length > 1;
+      const yTitulo = (conGrafica ? 330 : 500) + extra;
+      const yBase = (conGrafica ? 570 : 740) + extra;
+
+      ctx.font = "400 44px " + fuente;
+      ctx.fillStyle = tema.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("El dólar está a", ancho / 2, yTitulo);
+
+      const info = op.delta ? deltaInfo(datoActual) : null;
+      const textoPar = "1 USD =";
+      const textoNum = String(Math.round(datoActual.valor));
+      const textoUnit = "CUP";
+      const fuentePar = "400 40px " + fuente;
+      const fuenteNum = "700 220px " + fuente;
+      const fuenteUnit = "400 40px " + fuente;
+      const fuenteDelta = "700 46px " + fuente;
+      ctx.font = fuentePar;
+      const wPar = ctx.measureText(textoPar).width;
+      ctx.font = fuenteNum;
+      const wNum = ctx.measureText(textoNum).width;
+      ctx.font = fuenteUnit;
+      const wUnit = ctx.measureText(textoUnit).width;
+      let wDelta = 0;
+      if (info) {
+        ctx.font = fuenteDelta;
+        wDelta = ctx.measureText(info.text).width;
+      }
+      const hueco = 26;
+      const huecoDelta = 10;
+      const total = wPar + hueco + wNum + (info ? huecoDelta + wDelta : 0) + hueco + wUnit;
+      let x = (ancho - total) / 2;
+
+      ctx.textAlign = "left";
+      ctx.font = fuentePar;
+      ctx.fillStyle = tema.muted;
+      ctx.fillText(textoPar, x, yBase);
+      x += wPar + hueco;
+      ctx.font = fuenteNum;
+      ctx.fillStyle = tema.ink;
+      ctx.fillText(textoNum, x, yBase);
+      x += wNum;
+      if (info) {
+        x += huecoDelta;
+        ctx.font = fuenteDelta;
+        ctx.fillStyle = tema[info.kind];
+        ctx.fillText(info.text, x, yBase - Math.round(220 * 0.57));
+        x += wDelta;
+      }
+      x += hueco;
+      ctx.font = fuenteUnit;
+      ctx.fillStyle = tema.muted;
+      ctx.fillText(textoUnit, x, yBase);
+
+      if (conGrafica) {
+        const dias = diasActuales;
+        const L = 180, R = 830, T = 660 + extra, B = 820 + extra;
+        const valores = dias.map(function (d) { return d.valor; });
+        const min = Math.min.apply(null, valores);
+        const max = Math.max.apply(null, valores);
+        const px = function (i) { return L + (i * (R - L)) / (dias.length - 1); };
+        const py = function (v) {
+          if (max === min) return (T + B) / 2;
+          return B - ((v - min) * (B - T)) / (max - min);
+        };
+        const trazar = function () {
+          ctx.beginPath();
+          valores.forEach(function (v, i) {
+            if (i === 0) ctx.moveTo(px(i), py(v));
+            else ctx.lineTo(px(i), py(v));
+          });
+        };
+
+        if (op.fill) {
+          trazar();
+          ctx.lineTo(R, B);
+          ctx.lineTo(L, B);
+          ctx.closePath();
+          ctx.fillStyle = tema.fill;
+          ctx.fill();
+        }
+        trazar();
+        ctx.strokeStyle = tema.ink;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+        const last = dias.length - 1;
+        ctx.beginPath();
+        ctx.arc(px(last), py(valores[last]), 7, 0, Math.PI * 2);
+        ctx.fillStyle = tema.ink;
+        ctx.fill();
+
+        if (op.months) {
+          ctx.font = "400 26px " + fuente;
+          ctx.fillStyle = tema.muted;
+          let mesPrevio = "";
+          dias.forEach(function (d, i) {
+            const partes = d.fecha.split("-").map(Number);
+            const clave = partes[0] + "-" + partes[1];
+            if (clave === mesPrevio) return;
+            mesPrevio = clave;
+            ctx.textAlign = i === 0 ? "left" : (i === dias.length - 1 ? "right" : "center");
+            ctx.fillText(MESES_CORTOS[partes[1] - 1], px(i), B + 40);
+          });
+        }
+        if (op.numbers) {
+          ctx.font = "400 26px " + fuente;
+          ctx.fillStyle = tema.muted;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(Math.round(max)), R + 16, T);
+          ctx.fillText(String(Math.round(min)), R + 16, B);
+          ctx.textBaseline = "alphabetic";
+        }
+      }
+
+      ctx.textAlign = "center";
+      ctx.font = "400 26px " + fuente;
+      ctx.fillStyle = tema.muted;
+      ctx.fillText("Tasa del " + formatFecha(datoActual.fecha) + " · Fuente: elTOQUE", ancho / 2, 935 + extra);
+
+      return canvas;
+    }
+
+    function opcionesTarjeta() {
+      return {
+        chart: optChart.checked,
+        numbers: optNumbers.checked,
+        months: optMonths.checked,
+        fill: optFill.checked,
+        delta: optDelta.checked,
+        font: optFont.value,
+        format: optFormat.value,
+        bg: optBg.value
+      };
+    }
+
+    function actualizarPreview() {
+      const op = opcionesTarjeta();
+      optNumbers.disabled = !op.chart;
+      optMonths.disabled = !op.chart;
+      optFill.disabled = !op.chart;
+      const canvas = dibujarTarjeta(op);
+      if (!canvas) return;
+      const pedido = ++previewPedido;
+      pngNombre = "dolar-cuba-" + datoActual.fecha + ".png";
+      canvas.toBlob(function (blob) {
+        if (!blob || pedido !== previewPedido) return;
+        pngBlob = blob;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(blob);
+        previewEl.src = previewUrl;
+        if (navigator.canShare) {
+          try {
+            nativeBtn.hidden = !navigator.canShare({ files: [new File([blob], pngNombre, { type: "image/png" })] });
+          } catch (err) {
+            nativeBtn.hidden = true;
+          }
+        }
+      }, "image/png");
+    }
+
     async function load() {
       try {
         const res = await fetch("datos.json?ts=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
+        datoActual = data;
         rateEl.textContent = Math.round(data.valor);
         renderDelta(data);
         fechaEl.textContent = "Tasa del " + formatFecha(data.fecha);
+        shareBtn.disabled = false;
       } catch (err) {
         fechaEl.textContent = "No se pudo cargar la tasa. Reintentando…";
       }
@@ -112,9 +366,45 @@
         const res = await fetch("historico.json?ts=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
-        drawChart(data.dias);
+        diasActuales = data.dias;
+        drawChart(diasActuales);
       } catch (err) {}
     }
+
+    shareBtn.addEventListener("click", function () {
+      if (!datoActual) return;
+      shareDialog.showModal();
+      actualizarPreview();
+    });
+
+    [optChart, optNumbers, optMonths, optFill, optDelta, optFont, optFormat, optBg].forEach(function (el) {
+      el.addEventListener("change", actualizarPreview);
+    });
+
+    downloadBtn.addEventListener("click", function () {
+      if (!previewUrl || !pngBlob) return;
+      const a = document.createElement("a");
+      a.href = previewUrl;
+      a.download = pngNombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    nativeBtn.addEventListener("click", async function () {
+      if (!pngBlob) return;
+      try {
+        await navigator.share({ files: [new File([pngBlob], pngNombre, { type: "image/png" })], title: "Dólar en Cuba" });
+      } catch (err) {}
+    });
+
+    closeBtn.addEventListener("click", function () {
+      shareDialog.close();
+    });
+
+    shareDialog.addEventListener("click", function (event) {
+      if (event.target === shareDialog) shareDialog.close();
+    });
 
     load();
     loadSerie();
