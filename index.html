@@ -166,13 +166,6 @@
         fill: "rgba(215, 255, 208, 0.12)", up: "#ff6b6b", down: "#7cff8a", same: "#d7ffd0",
         lineWidth: 4, dot: 7, border: 0, texture: null, monthsUpper: false,
         defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "consolas", fontNum: "consolas" }
-      },
-      cuba: {
-        label: "Cuba",
-        bg: "#ffffff", ink: "#111111", muted: "#6b6b75", line: "#002a8f",
-        fill: "rgba(0, 42, 143, 0.10)", up: "#cf142b", down: "#1e7e34", same: "#111111",
-        lineWidth: 4, dot: 7, border: 0, texture: "flag", flagAlpha: 0.22, monthsUpper: false,
-        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sistema", fontNum: "sistema" }
       }
     };
 
@@ -276,43 +269,6 @@
       ctx.restore();
     }
 
-    function estrellaBandera(g, cx, cy, rOut) {
-      const rIn = rOut * 0.382;
-      g.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? rOut : rIn;
-        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-        const px = cx + Math.cos(ang) * r;
-        const py = cy + Math.sin(ang) * r;
-        if (i === 0) g.moveTo(px, py);
-        else g.lineTo(px, py);
-      }
-      g.closePath();
-      g.fill();
-    }
-
-    function pintarBandera(ctx, ancho, alto, alfa) {
-      const franjas = ["#002a8f", "#ffffff", "#002a8f", "#ffffff", "#002a8f"];
-      const altoF = alto / 5;
-      ctx.save();
-      ctx.globalAlpha = alfa;
-      franjas.forEach(function (color, i) {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, i * altoF, ancho, altoF + 1);
-      });
-      const prof = ancho / 2;
-      ctx.fillStyle = "#cf142b";
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(prof, alto / 2);
-      ctx.lineTo(0, alto);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      estrellaBandera(ctx, prof / 3, alto / 2, Math.min(alto * 0.16, ancho / 7));
-      ctx.restore();
-    }
-
     function dibujarTarjeta(op, escala) {
       if (!datoActual) return null;
       const e = escala || 1;
@@ -332,7 +288,6 @@
       ctx.fillStyle = tema.bg;
       ctx.fillRect(0, 0, ancho, alto);
       if (tema.texture === "paper") pintarPapel(ctx, ancho, alto);
-      else if (tema.texture === "flag") pintarBandera(ctx, ancho, alto, tema.flagAlpha || 1);
       if (tema.border > 0) {
         ctx.strokeStyle = tema.ink;
         ctx.lineWidth = tema.border;
