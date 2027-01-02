@@ -128,7 +128,7 @@ main {
 }
 
 .share-dialog {
-  width: min(560px, calc(100vw - 32px));
+  width: min(660px, calc(100vw - 32px));
   padding: 20px;
   border: 1px solid #e3e3e8;
   border-radius: 14px;
@@ -153,9 +153,84 @@ main {
   align-items: flex-start;
 }
 
-.share-opts {
+.share-side {
   flex: 1;
   min-width: 0;
+}
+
+.share-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6e6eb;
+}
+
+.share-tab {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: #55555f;
+  cursor: pointer;
+}
+
+.share-tab:hover {
+  color: #111;
+}
+
+.share-tab.is-active {
+  background: #111;
+  color: #fff;
+}
+
+.custom-tag {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: #6b6b75;
+  border: 1px solid #d6d6dc;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.theme-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  color: #333;
+  cursor: pointer;
+}
+
+.theme-chip:hover {
+  border-color: #d6d6dc;
+}
+
+.theme-chip.is-active {
+  border-color: #111;
+}
+
+.theme-chip canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #e3e3e8;
+  border-radius: 6px;
 }
 
 .opt {
@@ -209,4 +284,22 @@ main {
 
 .share-actions button:hover {
   border-color: #9a9aa2;
+}
+
+.opt-format {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e6e6eb;
+}
+
+@media (max-width: 620px) {
+  .share-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .share-preview {
+    align-self: center;
+    max-width: 60%;
+  }
 }

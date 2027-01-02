@@ -31,29 +31,33 @@
   <dialog class="share-dialog" id="shareDialog">
     <h2>Compartir</h2>
     <div class="share-body">
-      <div class="share-opts">
-        <label class="opt"><input type="checkbox" id="optChart" checked> Gráfica</label>
-        <label class="opt"><input type="checkbox" id="optNumbers" checked> Números en la gráfica</label>
-        <label class="opt"><input type="checkbox" id="optMonths" checked> Meses</label>
-        <label class="opt"><input type="checkbox" id="optFill" checked> Relleno</label>
-        <label class="opt"><input type="checkbox" id="optDelta" checked> Flechita del cambio</label>
-        <label class="opt">Tipografía
-          <select id="optFont">
-            <option value="sans">Sistema</option>
-            <option value="serif">Serif</option>
-            <option value="mono">Mono</option>
-          </select>
-        </label>
-        <label class="opt">Formato
+      <div class="share-side">
+        <div class="share-tabs" role="tablist" aria-label="Opciones de la imagen">
+          <button type="button" class="share-tab is-active" id="tabTema" role="tab" aria-selected="true" aria-controls="panelTema">Tema</button>
+          <button type="button" class="share-tab" id="tabAvanzado" role="tab" aria-selected="false" aria-controls="panelAvanzado">Avanzado</button>
+          <span class="custom-tag" id="customTag" hidden>Personalizado</span>
+        </div>
+        <div class="tab-panel" id="panelTema" role="tabpanel" aria-labelledby="tabTema">
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+        <div class="tab-panel" id="panelAvanzado" role="tabpanel" aria-labelledby="tabAvanzado" hidden>
+          <label class="opt"><input type="checkbox" id="optChart"> Gráfica</label>
+          <label class="opt"><input type="checkbox" id="optNumbers"> Números en la gráfica</label>
+          <label class="opt"><input type="checkbox" id="optMonths"> Meses</label>
+          <label class="opt"><input type="checkbox" id="optFill"> Relleno</label>
+          <label class="opt"><input type="checkbox" id="optDelta"> Flechita del cambio</label>
+          <label class="opt">Tipografía
+            <select id="optFont">
+              <option value="sans">Sistema</option>
+              <option value="serif">Serif</option>
+              <option value="mono">Mono</option>
+            </select>
+          </label>
+        </div>
+        <label class="opt opt-format">Formato
           <select id="optFormat">
             <option value="square">Cuadrado 1080×1080</option>
             <option value="vertical">Vertical 1080×1350</option>
-          </select>
-        </label>
-        <label class="opt">Fondo
-          <select id="optBg">
-            <option value="light">Claro</option>
-            <option value="dark">Oscuro</option>
           </select>
         </label>
       </div>
@@ -80,11 +84,16 @@
     const optDelta = document.getElementById("optDelta");
     const optFont = document.getElementById("optFont");
     const optFormat = document.getElementById("optFormat");
-    const optBg = document.getElementById("optBg");
     const previewEl = document.getElementById("sharePreview");
     const downloadBtn = document.getElementById("shareDownload");
     const nativeBtn = document.getElementById("shareNative");
     const closeBtn = document.getElementById("shareClose");
+    const tabTema = document.getElementById("tabTema");
+    const tabAvanzado = document.getElementById("tabAvanzado");
+    const panelTema = document.getElementById("panelTema");
+    const panelAvanzado = document.getElementById("panelAvanzado");
+    const themeGrid = document.getElementById("themeGrid");
+    const customTag = document.getElementById("customTag");
 
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -94,8 +103,55 @@
       mono: 'ui-monospace, Consolas, "Courier New", monospace'
     };
     const TEMAS = {
-      light: { bg: "#fafafa", ink: "#111111", muted: "#6b6b75", fill: "rgba(17, 17, 17, 0.07)", up: "#c0392b", down: "#1e7e34", same: "#111111" },
-      dark: { bg: "#0e0e11", ink: "#f2f2f2", muted: "#8b8b95", fill: "rgba(242, 242, 242, 0.08)", up: "#f87171", down: "#4ade80", same: "#f2f2f2" }
+      claro: {
+        label: "Claro",
+        bg: "#fafafa", ink: "#111111", muted: "#6b6b75", line: "#111111",
+        fill: "rgba(17, 17, 17, 0.07)", up: "#c0392b", down: "#1e7e34", same: "#111111",
+        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+      },
+      oscuro: {
+        label: "Oscuro",
+        bg: "#0e0e11", ink: "#f2f2f2", muted: "#8b8b95", line: "#f2f2f2",
+        fill: "rgba(242, 242, 242, 0.08)", up: "#f87171", down: "#4ade80", same: "#f2f2f2",
+        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+      },
+      minimal: {
+        label: "Minimal",
+        bg: "#ffffff", ink: "#111111", muted: "#b4b4bc", line: "#111111",
+        fill: "rgba(17, 17, 17, 0.06)", up: "#c0392b", down: "#1e7e34", same: "#111111",
+        lineWidth: 3, dot: 6, border: 0, texture: null, numberFlag: false, monthsUpper: false,
+        defaults: { chart: true, numbers: false, months: true, fill: false, delta: true, font: "sans" }
+      },
+      papel: {
+        label: "Papel",
+        bg: "#f4efe6", ink: "#2b2620", muted: "#8a7f70", line: "#2b2620",
+        fill: "rgba(43, 38, 32, 0.10)", up: "#b3392b", down: "#4a7c4a", same: "#2b2620",
+        lineWidth: 3, dot: 5, border: 0, texture: "paper", numberFlag: false, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "serif" }
+      },
+      brutal: {
+        label: "Brutalista",
+        bg: "#ffe600", ink: "#000000", muted: "#000000", line: "#000000",
+        fill: "rgba(0, 0, 0, 0.14)", up: "#000000", down: "#000000", same: "#000000",
+        lineWidth: 7, dot: 8, border: 14, texture: null, numberFlag: false, monthsUpper: true,
+        defaults: { chart: true, numbers: true, months: true, fill: false, delta: true, font: "mono" }
+      },
+      terminal: {
+        label: "Terminal",
+        bg: "#05090a", ink: "#d7ffd0", muted: "#3f7a52", line: "#d7ffd0",
+        fill: "rgba(215, 255, 208, 0.12)", up: "#ff6b6b", down: "#7cff8a", same: "#d7ffd0",
+        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: false, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "mono" }
+      },
+      cuba: {
+        label: "Cuba",
+        bg: "#ffffff", ink: "#111111", muted: "#6b6b75", line: "#002a8f",
+        fill: "rgba(0, 42, 143, 0.10)", up: "#cf142b", down: "#1e7e34", same: "#111111",
+        lineWidth: 4, dot: 7, border: 0, texture: null, numberFlag: true, monthsUpper: false,
+        defaults: { chart: true, numbers: true, months: true, fill: true, delta: true, font: "sans" }
+      }
     };
 
     let datoActual = null;
@@ -104,6 +160,7 @@
     let pngBlob = null;
     let pngNombre = "dolar-cuba.png";
     let previewPedido = 0;
+    let opciones = Object.assign({ tema: "claro", personalizado: false, format: "square" }, TEMAS.claro.defaults);
 
     function formatFecha(iso) {
       const [y, m, d] = iso.split("-").map(Number);
@@ -167,20 +224,121 @@
         '<text x="' + (R + 10) + '" y="' + B + '" dominant-baseline="middle">' + Math.round(min) + "</text>";
     }
 
-    function dibujarTarjeta(op) {
+    function ruido(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function pintarPapel(ctx, ancho, alto) {
+      const rnd = ruido(20260101);
+      ctx.save();
+      for (let i = 0; i < 5200; i++) {
+        const x = rnd() * ancho;
+        const y = rnd() * alto;
+        const largo = 1 + rnd() * 3;
+        const alfa = 0.02 + rnd() * 0.05;
+        ctx.fillStyle = rnd() < 0.5
+          ? "rgba(43, 26, 10, " + alfa.toFixed(3) + ")"
+          : "rgba(255, 250, 240, " + alfa.toFixed(3) + ")";
+        ctx.fillRect(x, y, largo, 1);
+      }
+      const grad = ctx.createRadialGradient(ancho / 2, alto / 2, alto * 0.25, ancho / 2, alto / 2, alto * 0.75);
+      grad.addColorStop(0, "rgba(60, 40, 20, 0)");
+      grad.addColorStop(1, "rgba(60, 40, 20, 0.10)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, ancho, alto);
+      ctx.restore();
+    }
+
+    function banderaCubana(g, x0, y0, w, h) {
+      const franjas = ["#002a8f", "#ffffff", "#002a8f", "#ffffff", "#002a8f"];
+      const altoF = h / 5;
+      franjas.forEach(function (color, i) {
+        g.fillStyle = color;
+        g.fillRect(x0, y0 + i * altoF, w, altoF + 1);
+      });
+      const prof = Math.min(w, h);
+      g.fillStyle = "#cf142b";
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x0 + prof, y0 + h / 2);
+      g.lineTo(x0, y0 + h);
+      g.closePath();
+      g.fill();
+      const cx = x0 + prof / 3, cy = y0 + h / 2, rOut = h * 0.17, rIn = rOut * 0.382;
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rOut : rIn;
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+    }
+
+    function crearCifraBandera(texto, fuente, tamano, pad) {
+      const sonda = document.createElement("canvas").getContext("2d");
+      sonda.font = fuente;
+      const m0 = sonda.measureText(texto);
+      const asc = typeof m0.actualBoundingBoxAscent === "number" ? m0.actualBoundingBoxAscent : tamano * 0.72;
+      const desc = typeof m0.actualBoundingBoxDescent === "number" ? m0.actualBoundingBoxDescent : 0;
+      const izq = typeof m0.actualBoundingBoxLeft === "number" ? m0.actualBoundingBoxLeft : 0;
+      const der = typeof m0.actualBoundingBoxRight === "number" ? m0.actualBoundingBoxRight : m0.width;
+      const anchoGlifo = Math.max(1, Math.ceil(der + izq));
+      const altoGlifo = Math.max(1, Math.ceil(asc + desc));
+      const m = document.createElement("canvas");
+      m.width = anchoGlifo + pad * 2;
+      m.height = altoGlifo + pad * 2;
+      const g = m.getContext("2d");
+      g.font = fuente;
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      g.fillStyle = "#000";
+      const origenX = pad + izq;
+      const baseY = pad + asc;
+      g.fillText(texto, origenX, baseY);
+      const f = document.createElement("canvas");
+      f.width = m.width;
+      f.height = m.height;
+      banderaCubana(f.getContext("2d"), pad, pad, anchoGlifo, altoGlifo);
+      g.globalCompositeOperation = "source-in";
+      g.drawImage(f, 0, 0);
+      return { canvas: m, baseX: origenX, baseY: baseY };
+    }
+
+    function dibujarTarjeta(op, escala) {
       if (!datoActual) return null;
+      const e = escala || 1;
       const ancho = 1080;
       const alto = op.format === "vertical" ? 1350 : 1080;
       const extra = (alto - 1080) / 2;
-      const tema = TEMAS[op.bg] || TEMAS.light;
+      const tema = TEMAS[op.tema] || TEMAS.claro;
       const fuente = FUENTES[op.font] || FUENTES.sans;
+      const linea = tema.line || tema.ink;
 
       const canvas = document.createElement("canvas");
-      canvas.width = ancho;
-      canvas.height = alto;
+      canvas.width = Math.max(1, Math.round(ancho * e));
+      canvas.height = Math.max(1, Math.round(alto * e));
       const ctx = canvas.getContext("2d");
+      ctx.scale(e, e);
       ctx.fillStyle = tema.bg;
       ctx.fillRect(0, 0, ancho, alto);
+      if (tema.texture === "paper") pintarPapel(ctx, ancho, alto);
+      if (tema.border > 0) {
+        ctx.strokeStyle = tema.ink;
+        ctx.lineWidth = tema.border;
+        const half = tema.border / 2;
+        ctx.strokeRect(half, half, ancho - tema.border, alto - tema.border);
+      }
       ctx.textBaseline = "alphabetic";
 
       const conGrafica = op.chart && Array.isArray(diasActuales) && diasActuales.length > 1;
@@ -221,14 +379,19 @@
       ctx.fillStyle = tema.muted;
       ctx.fillText(textoPar, x, yBase);
       x += wPar + hueco;
-      ctx.font = fuenteNum;
-      ctx.fillStyle = tema.ink;
-      ctx.fillText(textoNum, x, yBase);
+      if (tema.numberFlag) {
+        const mascara = crearCifraBandera(textoNum, fuenteNum, 220, 8);
+        ctx.drawImage(mascara.canvas, x - mascara.baseX, yBase - mascara.baseY);
+      } else {
+        ctx.font = fuenteNum;
+        ctx.fillStyle = tema.ink;
+        ctx.fillText(textoNum, x, yBase);
+      }
       x += wNum;
       if (info) {
         x += huecoDelta;
         ctx.font = fuenteDelta;
-        ctx.fillStyle = tema[info.kind];
+        ctx.fillStyle = tema[info.kind] || tema.ink;
         ctx.fillText(info.text, x, yBase - Math.round(220 * 0.57));
         x += wDelta;
       }
@@ -256,7 +419,7 @@
           });
         };
 
-        if (op.fill) {
+        if (op.fill && tema.fill) {
           trazar();
           ctx.lineTo(R, B);
           ctx.lineTo(L, B);
@@ -265,15 +428,15 @@
           ctx.fill();
         }
         trazar();
-        ctx.strokeStyle = tema.ink;
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = linea;
+        ctx.lineWidth = tema.lineWidth || 4;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.stroke();
         const last = dias.length - 1;
         ctx.beginPath();
-        ctx.arc(px(last), py(valores[last]), 7, 0, Math.PI * 2);
-        ctx.fillStyle = tema.ink;
+        ctx.arc(px(last), py(valores[last]), tema.dot || 7, 0, Math.PI * 2);
+        ctx.fillStyle = linea;
         ctx.fill();
 
         if (op.months) {
@@ -286,7 +449,8 @@
             if (clave === mesPrevio) return;
             mesPrevio = clave;
             ctx.textAlign = i === 0 ? "left" : (i === dias.length - 1 ? "right" : "center");
-            ctx.fillText(MESES_CORTOS[partes[1] - 1], px(i), B + 40);
+            const nombre = MESES_CORTOS[partes[1] - 1];
+            ctx.fillText(tema.monthsUpper ? nombre.toUpperCase() : nombre, px(i), B + 40);
           });
         }
         if (op.numbers) {
@@ -310,22 +474,89 @@
 
     function opcionesTarjeta() {
       return {
-        chart: optChart.checked,
-        numbers: optNumbers.checked,
-        months: optMonths.checked,
-        fill: optFill.checked,
-        delta: optDelta.checked,
-        font: optFont.value,
-        format: optFormat.value,
-        bg: optBg.value
+        tema: opciones.tema,
+        chart: opciones.chart,
+        numbers: opciones.numbers,
+        months: opciones.months,
+        fill: opciones.fill,
+        delta: opciones.delta,
+        font: opciones.font,
+        format: opciones.format
       };
+    }
+
+    function construirTemas() {
+      Object.keys(TEMAS).forEach(function (id) {
+        const tema = TEMAS[id];
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "theme-chip";
+        chip.dataset.tema = id;
+        const mini = document.createElement("canvas");
+        mini.width = 180;
+        mini.height = 180;
+        const opMini = Object.assign({ tema: id, format: "square" }, tema.defaults);
+        const card = dibujarTarjeta(opMini, 180 / 1080);
+        if (card) {
+          const g = mini.getContext("2d");
+          g.imageSmoothingEnabled = true;
+          g.imageSmoothingQuality = "high";
+          g.drawImage(card, 0, 0, 180, 180);
+        }
+        const etiqueta = document.createElement("span");
+        etiqueta.textContent = tema.label;
+        chip.appendChild(mini);
+        chip.appendChild(etiqueta);
+        chip.addEventListener("click", function () { elegirTema(id); });
+        themeGrid.appendChild(chip);
+      });
+    }
+
+    function sincronizarControles() {
+      optChart.checked = opciones.chart;
+      optNumbers.checked = opciones.numbers;
+      optMonths.checked = opciones.months;
+      optFill.checked = opciones.fill;
+      optDelta.checked = opciones.delta;
+      optFont.value = opciones.font;
+      optFormat.value = opciones.format;
+      optNumbers.disabled = !opciones.chart;
+      optMonths.disabled = !opciones.chart;
+      optFill.disabled = !opciones.chart;
+      customTag.hidden = !opciones.personalizado;
+      themeGrid.querySelectorAll(".theme-chip").forEach(function (chip) {
+        const activo = !opciones.personalizado && chip.dataset.tema === opciones.tema;
+        chip.classList.toggle("is-active", activo);
+        chip.setAttribute("aria-pressed", activo ? "true" : "false");
+      });
+    }
+
+    function elegirTema(id) {
+      const tema = TEMAS[id];
+      if (!tema) return;
+      opciones = Object.assign({ tema: id, personalizado: false, format: opciones.format }, tema.defaults);
+      sincronizarControles();
+      actualizarPreview();
+    }
+
+    function marcarPersonalizado() {
+      opciones.personalizado = true;
+      sincronizarControles();
+      actualizarPreview();
+    }
+
+    function setTab(cual) {
+      const esTema = cual === "tema";
+      tabTema.classList.toggle("is-active", esTema);
+      tabAvanzado.classList.toggle("is-active", !esTema);
+      tabTema.setAttribute("aria-selected", esTema ? "true" : "false");
+      tabAvanzado.setAttribute("aria-selected", esTema ? "false" : "true");
+      panelTema.hidden = !esTema;
+      panelAvanzado.hidden = esTema;
     }
 
     function actualizarPreview() {
       const op = opcionesTarjeta();
-      optNumbers.disabled = !op.chart;
-      optMonths.disabled = !op.chart;
-      optFill.disabled = !op.chart;
       const canvas = dibujarTarjeta(op);
       if (!canvas) return;
       const pedido = ++previewPedido;
@@ -373,13 +604,31 @@
 
     shareBtn.addEventListener("click", function () {
       if (!datoActual) return;
+      if (!themeGrid.children.length) construirTemas();
+      sincronizarControles();
       shareDialog.showModal();
       actualizarPreview();
     });
 
-    [optChart, optNumbers, optMonths, optFill, optDelta, optFont, optFormat, optBg].forEach(function (el) {
-      el.addEventListener("change", actualizarPreview);
+    [[optChart, "chart"], [optNumbers, "numbers"], [optMonths, "months"], [optFill, "fill"], [optDelta, "delta"]].forEach(function (par) {
+      par[0].addEventListener("change", function () {
+        opciones[par[1]] = par[0].checked;
+        marcarPersonalizado();
+      });
     });
+
+    optFont.addEventListener("change", function () {
+      opciones.font = optFont.value;
+      marcarPersonalizado();
+    });
+
+    optFormat.addEventListener("change", function () {
+      opciones.format = optFormat.value;
+      actualizarPreview();
+    });
+
+    tabTema.addEventListener("click", function () { setTab("tema"); });
+    tabAvanzado.addEventListener("click", function () { setTab("avanzado"); });
 
     downloadBtn.addEventListener("click", function () {
       if (!previewUrl || !pngBlob) return;
